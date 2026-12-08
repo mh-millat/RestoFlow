@@ -1,0 +1,229 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  COUNTER
+}
+
+enum StaffType {
+  COUNTER
+  GENERAL
+}
+
+enum FeeType {
+  ADVANCE
+  CHARGE
+}
+
+enum BookingStatus {
+  BOOKED
+  SEATED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BKASH
+  NAGAD
+  CARD
+}
+
+enum OrderStatus {
+  PAID
+  VOIDED
+  REFUNDED
+}
+
+type OrderItemSnapshot {
+  menuItemId String @db.ObjectId
+  name       String
+  unitPrice  Float
+  quantity   Int
+  lineTotal  Float
+}
+
+type PaymentEntry {
+  method PaymentMethod
+  amount Float
+}
+
+model Tenant {
+  id             String          @id @default(auto()) @map("_id") @db.ObjectId
+  logo           String
+  name           String
+  hqAddress      String
+  slogan         String?
+  subdomain      String          @unique
+  cutoffHour     Int             @default(4)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  branches       Branch[]
+  users          User[]
+  staffProfiles  StaffProfile[]
+  menuItems      MenuItem[]
+  receiptCounter ReceiptCounter?
+}
+
+model Branch {
+  id            String         @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId      String         @db.ObjectId
+  name          String
+  address       String?
+  phone         String?
+  isArchived    Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  users         User[]
+  staffProfiles StaffProfile[]
+  diningTables  DiningTable[]
+  bookings      Booking[]
+  orders        Order[]
+
+  @@index([tenantId])
+}
+
+model User {
+  id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId     String?       @db.ObjectId
+  branchId     String?       @db.ObjectId
+  email        String        @unique
+  passwordHash String
+  role         Role
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  tenant       Tenant?       @relation(fields: [tenantId], references: [id])
+  branch       Branch?       @relation(fields: [branchId], references: [id])
+  staffProfile StaffProfile?
+  orders       Order[]
+
+  @@index([tenantId])
+  @@index([branchId])
+}
+
+model StaffProfile {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId    String    @db.ObjectId
+  branchId    String    @db.ObjectId
+  userId      String?   @unique @db.ObjectId
+  type        StaffType
+  avatarUrl   String?
+  name        String
+  phone       String
+  homeAddress String?
+  designation String?
+  notes       String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  branch      Branch    @relation(fields: [branchId], references: [id])
+  user        User?     @relation(fields: [userId], references: [id])
+
+  @@index([tenantId])
+  @@index([branchId])
+}
+
+model MenuItem {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId  String   @db.ObjectId
+  name      String
+  category  String
+  basePrice Float
+  imageUrl  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model DiningTable {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  branchId  String    @db.ObjectId
+  code      String
+  capacity  Int
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  branch    Branch    @relation(fields: [branchId], references: [id])
+  bookings  Booking[]
+  orders    Order[]
+
+  @@unique([branchId, code])
+}
+
+model Booking {
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  branchId      String        @db.ObjectId
+  tableId       String        @db.ObjectId
+  customerName  String
+  customerPhone String
+  startAt       DateTime
+  endAt         DateTime
+  feeAmount     Float?
+  feeType       FeeType?
+  status        BookingStatus @default(BOOKED)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  branch        Branch        @relation(fields: [branchId], references: [id])
+  table         DiningTable   @relation(fields: [tableId], references: [id])
+  orders        Order[]
+
+  @@index([branchId, startAt, endAt])
+  @@index([tableId, status])
+}
+
+model Order {
+  id                 String              @id @default(auto()) @map("_id") @db.ObjectId
+  branchId           String              @db.ObjectId
+  tableId            String?             @db.ObjectId
+  bookingId          String?             @db.ObjectId
+  handledByUserId    String              @db.ObjectId
+  handledByName      String
+  receiptNumber      String
+  customerPhone      String?
+  items              OrderItemSnapshot[]
+  foodTotal          Float
+  advanceCredited    Float               @default(0)
+  netPayable         Float
+  payments           PaymentEntry[]
+  status             OrderStatus         @default(PAID)
+  voidOrRefundReason String?
+  voidedOrRefundedAt DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  branch             Branch              @relation(fields: [branchId], references: [id])
+  table              DiningTable?        @relation(fields: [tableId], references: [id])
+  booking            Booking?            @relation(fields: [bookingId], references: [id])
+  handledByUser      User                @relation(fields: [handledByUserId], references: [id])
+
+  @@index([branchId, createdAt])
+  @@index([receiptNumber])
+}
+
+model ReceiptCounter {
+  id         String @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId   String @unique @db.ObjectId
+  lastNumber Int    @default(1000)
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id])
+}

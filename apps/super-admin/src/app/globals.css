@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #FAF9F6;
+  --bg-card: #FFFFFF;
+  --border-warm: #E5E2DC;
+  --primary-forest: #14532D;
+  --secondary-terracotta: #C2410C;
+}
+
+body {
+  background-color: #FAF9F6;
+  color: #1C1917;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
