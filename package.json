@@ -17,7 +17,7 @@
     "seed": "npm --workspace=services/api run prisma:seed",
     "build": "npm run build --workspaces --if-present"
   },
-  "description": "",
+  "description": "��#\u0000 \u0000R\u0000e\u0000s\u0000t\u0000o\u0000F\u0000l\u0000o\u0000w\u0000\r\u0000 \u0000",
   "main": "index.js",
   "dependencies": {
     "@edgestore/react": "^1.0.1",
@@ -201,5 +201,14 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs"
+  "type": "commonjs",
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mh-millat/RestoFlow.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mh-millat/RestoFlow/issues"
+  },
+  "homepage": "https://github.com/mh-millat/RestoFlow#readme"
 }
